@@ -1,14 +1,22 @@
-/** OWNED BY LANE A. Scaffold placeholder. */
-import { LanePlaceholder } from "@/components/scaffold/lane-placeholder";
+/** /find — crew Find a tool (Lane A; stories 2, 3, 6; frames 05–08, 10, 15, 16). */
+import type { Metadata } from "next";
+import { FindView } from "@/components/crew/find-view";
+import { FindHeader, FindLoadError } from "@/components/crew/find-states";
+import { getCrewTools } from "@/lib/queries/crew";
+import { yardToday } from "@/lib/dates";
 
-export default function FindPage() {
+export const metadata: Metadata = { title: "Find a tool · Tool Checkout" };
+
+export default async function FindPage() {
+  const result = await getCrewTools();
   return (
-    <LanePlaceholder
-      title="Find a tool"
-      lane="A"
-      owner="crew screens"
-      stories="2 (find a tool), 3 (check out), 6 (already checked out)"
-      frames="05, 06, 07, 08, 10, 15 (S2), 16 (S3)"
-    />
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+      <FindHeader />
+      {result.ok ? (
+        <FindView tools={result.data} today={yardToday()} loadedAt={result.loadedAt} />
+      ) : (
+        <FindLoadError />
+      )}
+    </div>
   );
 }
