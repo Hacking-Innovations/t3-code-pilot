@@ -9,6 +9,17 @@ import type { CheckoutErrorCode, CheckoutResult } from "@/lib/contracts";
 import { yardToday } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 
+/** Refresh Find and My tools. A refresh failure must never turn a saved checkout into an error. */
+function refresh() {
+  for (const path of ["/find", "/my-tools"]) {
+    try {
+      revalidatePath(path);
+    } catch {
+      // The row is saved; the pages refresh on the next navigation.
+    }
+  }
+}
+
 export async function checkoutTool(toolId: string, dueOn: string): Promise<CheckoutResult> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dueOn) || dueOn < yardToday()) return { ok: false, code: "BAD_DATE" };
   try {
@@ -23,8 +34,7 @@ export async function checkoutTool(toolId: string, dueOn: string): Promise<Check
       .select("id, tool_id, person_id, checked_out_at, due_on, checked_in_at")
       .single();
 
-    revalidatePath("/find");
-    revalidatePath("/my-tools");
+    refresh();
     if (data) {
       return {
         ok: true,
@@ -52,6 +62,7 @@ export async function checkoutTool(toolId: string, dueOn: string): Promise<Check
         .maybeSingle();
       code = mine ? "ALREADY_YOURS" : "ALREADY_CHECKED_OUT";
     } else if (text.includes("TOOL_RETIRED")) code = "TOOL_RETIRED";
+    else if (text.includes("BAD_DATE")) code = "BAD_DATE";
     else if (error?.code === "23514" || error?.code === "22007" || error?.code === "22008") code = "BAD_DATE";
     return { ok: false, code };
   } catch {

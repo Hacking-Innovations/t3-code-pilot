@@ -16,6 +16,10 @@ const h = vi.hoisted(() => ({
   retired: new Set<string>(),
   managers: new Set<string>(),
   revalidated: [] as string[],
+  /** When set, the DB trigger raises BAD_DATE (P0001) as Lane B's does. */
+  triggerBadDate: false,
+  /** When set, revalidatePath throws. */
+  revalidateThrows: false,
 }));
 h.user = new AsyncLocalStorage<string | null>();
 
@@ -30,6 +34,7 @@ function fakeClient(me: string | null) {
           single: async () => {
             await latency();
             if (!me || Object.keys(v).join() !== "tool_id,due_on") return { data: null, error: { code: "42501", message: "permission denied" } };
+            if (h.triggerBadDate) return { data: null, error: { code: "P0001", message: "BAD_DATE" } };
             if (h.retired.has(v.tool_id)) return { data: null, error: { code: "P0001", message: "TOOL_RETIRED" } };
             if (v.due_on < "2026-12-10") return { data: null, error: { code: "23514", message: "checkouts_due_on_check" } };
             if (h.rows.some((r) => r.tool_id === v.tool_id && !r.checked_in_at))
@@ -59,7 +64,12 @@ function fakeClient(me: string | null) {
 }
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => fakeClient(h.user.getStore() ?? null) }));
-vi.mock("next/cache", () => ({ revalidatePath: (p: string) => h.revalidated.push(p) }));
+vi.mock("next/cache", () => ({
+  revalidatePath: (p: string) => {
+    if (h.revalidateThrows) throw new Error("revalidate failed");
+    h.revalidated.push(p);
+  },
+}));
 vi.mock("@/lib/dates", () => ({ yardToday: () => "2026-12-10" }));
 
 const { checkoutTool } = await import("@/lib/actions/checkout");
@@ -71,6 +81,8 @@ beforeEach(() => {
   h.revalidated.length = 0;
   h.retired = new Set(["om-01"]);
   h.managers = new Set(["jordan"]);
+  h.triggerBadDate = false;
+  h.revalidateThrows = false;
 });
 
 describe("double checkout", () => {
@@ -110,6 +122,21 @@ describe("double checkout", () => {
   });
 });
 
+describe("grafts", () => {
+  it("maps Lane B's BAD_DATE trigger error (P0001) to BAD_DATE", async () => {
+    h.triggerBadDate = true;
+    expect(await as("alex")).toEqual({ ok: false, code: "BAD_DATE" });
+    expect(h.rows).toHaveLength(0);
+  });
+
+  it("a revalidatePath failure never turns a saved checkout into an error", async () => {
+    h.revalidateThrows = true;
+    const r = await as("alex");
+    expect(r.ok).toBe(true);
+    expect(h.rows).toHaveLength(1);
+  });
+});
+
 describe("frame 16 right", () => {
   const html = (code: "ALREADY_CHECKED_OUT" | "TOOL_RETIRED" | "ALREADY_YOURS") =>
     renderToStaticMarkup(createElement(CheckoutResultAlert, { result: { ok: false, code }, toolCode: "IW-12", onFindAnother: () => {} })).replaceAll("&#x27;", "'");
@@ -121,5 +148,18 @@ describe("frame 16 right", () => {
     expect(statusAfterCheckout("ALREADY_CHECKED_OUT")).toBe("checked_out");
     expect(html("TOOL_RETIRED")).toContain("IW-12 is out of service");
     expect(html("ALREADY_YOURS")).not.toMatch(/Someone|Find another tool/);
+  });
+
+  it("ALREADY_YOURS offers Go to My tools (a link to /my-tools) and no Try again", () => {
+    const yours = html("ALREADY_YOURS");
+    expect(yours).toContain("Go to My tools");
+    expect(yours).toMatch(/<a[^>]*href="\/my-tools"/);
+    expect(yours).not.toContain("Try again");
+  });
+
+  it("the alert renders no status Badge of its own", () => {
+    for (const code of ["ALREADY_CHECKED_OUT", "TOOL_RETIRED", "ALREADY_YOURS"] as const) {
+      expect(html(code)).not.toMatch(/data-slot="(status-)?badge"/);
+    }
   });
 });
