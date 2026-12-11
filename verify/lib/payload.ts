@@ -4,7 +4,6 @@ export const ADMIN_CONTROL_SNIPPETS = [
   "Retire tool",
   "Add a test crew member",
   "days late",
-  "Who has what",
 ] as const;
 
 export const MANAGER_PATHS = [

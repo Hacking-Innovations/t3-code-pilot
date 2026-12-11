@@ -14,7 +14,7 @@ export async function check11(ctx: CheckCtx): Promise<void> {
     await rows.first().waitFor();
     if ((await rows.count()) !== 3) throw new CheckError(`Crew table has ${await rows.count()} rows`);
 
-    const text = await page.locator("main").innerText();
+    const text = await page.locator("#main").innerText();
     for (const name of [ALEX, SAM, JORDAN]) {
       if (!text.includes(name)) throw new CheckError(`Crew list is missing ${name}`);
     }
@@ -23,8 +23,8 @@ export async function check11(ctx: CheckCtx): Promise<void> {
       throw new CheckError("Jordan is not marked Manager + Crew member");
     }
 
-    const controls = page.locator("main").getByRole("button", { name: /^(add|edit|remove)\b/i });
-    const links = page.locator("main").getByRole("link", { name: /^(add|edit|remove)\b/i });
+    const controls = page.locator("#main").getByRole("button", { name: /^(add|edit|remove)\b/i });
+    const links = page.locator("#main").getByRole("link", { name: /^(add|edit|remove)\b/i });
     if ((await controls.count()) > 0 || (await links.count()) > 0) {
       throw new CheckError("The crew list has an add, edit, or remove control");
     }

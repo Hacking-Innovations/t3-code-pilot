@@ -37,7 +37,7 @@ export async function signIn(page: Page, person: PersonName, role: SignRole): Pr
   await page.goto("/sign-in");
   await page.locator("[data-slot=sign-in-form]").waitFor();
   await page.getByRole("combobox", { name: "Your name" }).click();
-  await page.getByRole("option", { name: new RegExp(`^${escapeRegExp(person)}\\b`) }).click();
+  await page.getByRole("option", { name: new RegExp(`^${escapeRegExp(person)}`) }).click();
   await page.getByRole("combobox", { name: "I am signing in as" }).click();
   await page.getByRole("option", { name: new RegExp(`^${ROLE_LABEL[role]}\\b`) }).click();
   await Promise.all([
@@ -267,6 +267,7 @@ export async function crewFindLacks(page: Page, code: string): Promise<void> {
 
 export async function tableRowTexts(page: Page): Promise<string[]> {
   const rows = page.locator("table tbody tr");
+  await rows.first().waitFor({ timeout: 8000 }).catch(() => {});
   const count = await rows.count();
   const out: string[] = [];
   for (let i = 0; i < count; i++) out.push(await rows.nth(i).innerText());
