@@ -1,19 +1,18 @@
-/** OWNED BY LANE B (subagent 3, manager screens). Scaffold placeholder. */
+/**
+ * Tools (Lane B, story 10; frames M06–M10, P04, MS1).
+ * requireManager() runs FIRST, before any data query (plan §2.4).
+ */
 import { NoAccess } from "@/components/brand/no-access";
-import { LanePlaceholder } from "@/components/scaffold/lane-placeholder";
+import { ToolsView } from "@/components/manager/tools-view";
 import { requireManager } from "@/lib/auth/require-manager";
+import { YARD_TIME_ZONE } from "@/lib/dates";
+import { getToolsAdmin } from "@/lib/queries/manager";
 
-export default async function Page() {
-  // requireManager() runs BEFORE any data query (plan §2.4).
+export default async function Page({ searchParams }: PageProps<"/manager/tools">) {
   const access = await requireManager();
   if (!access.ok) return <NoAccess />;
-  return (
-    <LanePlaceholder
-      title="Tools"
-      lane="B"
-      owner="data + auth + manager screens"
-      stories="10 (add and retire tools)"
-      frames="24, 25, 26, 27, 28, 35 (P04)"
-    />
-  );
+
+  const [tools, params] = await Promise.all([getToolsAdmin(), searchParams]);
+  const q = typeof params.q === "string" ? params.q : "";
+  return <ToolsView tools={tools} timeZone={YARD_TIME_ZONE} initialQuery={q} />;
 }
