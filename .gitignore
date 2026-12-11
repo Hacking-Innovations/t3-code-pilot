@@ -1,0 +1,25 @@
+# env files (never commit secrets; .env.example is allowed)
+.env*
+.env.local
+!.env.example
+
+# deps / build
+node_modules
+.next
+.vercel
+out
+*.tsbuildinfo
+next-env.d.ts
+
+# tests
+coverage
+playwright-report
+test-results
+
+# tooling
+.claude/
+*.log
+.DS_Store
+/build
+*.pem
+.pnpm-debug.log*

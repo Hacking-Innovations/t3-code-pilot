@@ -1,0 +1,205 @@
+/**
+ * Manager screens render the Paper copy (stories 7–11) for a manager session.
+ */
+import { renderToStaticMarkup } from "react-dom/server";
+import type { ReactElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { JORDAN, TOOL, createFakeSupabase, demoTables } from "./fake-supabase";
+
+const state = vi.hoisted(() => ({ client: null as unknown }));
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ getAll: () => [], set: () => {} })) }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/manager/who-has-what",
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+  redirect: vi.fn(),
+}));
+vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => state.client) }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
+
+import CrewPage from "@/app/(app)/manager/crew/page";
+import OverduePage from "@/app/(app)/manager/overdue/page";
+import PeopleNewPage from "@/app/(app)/manager/people/new/page";
+import ToolHistoryPage from "@/app/(app)/manager/tools/[id]/history/page";
+import ToolsPage from "@/app/(app)/manager/tools/page";
+import WhoHasWhatPage from "@/app/(app)/manager/who-has-what/page";
+import { AddCrewFields, addCrewErrorMessage } from "@/components/manager/add-crew-form";
+import { AddToolFields, addToolErrors, emptyFieldErrors } from "@/components/manager/add-tool-dialog";
+
+function manager(tables = demoTables()) {
+  const fake = createFakeSupabase({ sub: JORDAN, actingRole: "manager", tables });
+  state.client = fake.client;
+  return fake.calls;
+}
+
+async function render(page: unknown, props: unknown = {}): Promise<string> {
+  const element = await (page as (p: unknown) => Promise<ReactElement>)(props);
+  // Strip comment nodes React leaves between text parts.
+  return renderToStaticMarkup(element).replace(/<!-- -->/g, "");
+}
+
+const sp = (q?: string) => ({ searchParams: Promise.resolve(q ? { q } : {}) });
+
+beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://fake.supabase.test");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "fake-anon-key");
+});
+afterEach(() => vi.unstubAllEnvs());
+
+describe("who has what (story 7)", () => {
+  it("lists every open checkout with summary, overdue link and yard today", async () => {
+    manager();
+    const html = await render(WhoHasWhatPage, sp());
+    expect(html).toContain("Manager view");
+    expect(html).toContain("Every tool that&#x27;s out right now.");
+    expect(html).toContain("Today is Mon Nov 30.");
+    expect(html).toContain('href="/manager/overdue"');
+    expect(html).toContain("Overdue (2)");
+    expect(html).toContain("2 overdue");
+    expect(html).toContain("5 tools out · 3 people");
+    expect(html).toContain("Overdue · 3 days");
+    expect(html).toContain("Due tomorrow");
+    expect(html).toContain("Was due Fri Nov 27");
+    expect(html).toContain(`/manager/tools/${TOOL.PT04}/history`);
+  });
+
+  it("filters by crew name (M03)", async () => {
+    manager();
+    const html = await render(WhoHasWhatPage, sp("sam"));
+    expect(html).toContain("3 of 5 shown · filtered by “sam”");
+    expect(html).toContain("Hammer drill");
+    expect(html).not.toContain("Cordless drill");
+  });
+
+  it("shows the no-match state (MS1)", async () => {
+    manager();
+    const html = await render(WhoHasWhatPage, sp("zz"));
+    expect(html).toContain("No tools or crew match “zz”");
+    expect(html).toContain("Clear search");
+  });
+
+  it("shows the empty state when nothing is out", async () => {
+    manager({ ...demoTables(), v_who_has_what: [] });
+    const html = await render(WhoHasWhatPage, sp());
+    expect(html).toContain("Every tool is on the shelf");
+  });
+});
+
+describe("overdue (story 8)", () => {
+  it("shows only rows past due with days late", async () => {
+    const calls = manager();
+    const html = await render(OverduePage);
+    expect(calls.from).toContain("v_overdue");
+    expect(html).toContain("2 tools are overdue");
+    expect(html).toContain("3 days late");
+    expect(html).toContain("2 days late");
+    expect(html).not.toContain("Pipe threader");
+  });
+
+  it("shows the empty state", async () => {
+    manager({ ...demoTables(), v_overdue: [] });
+    const html = await render(OverduePage);
+    expect(html).toContain("Nothing is overdue");
+    expect(html).toContain("Every checked-out tool is still inside its return date.");
+  });
+});
+
+describe("tools (story 10)", () => {
+  it("lists tools with tab counts, history links and Retire only for active tools", async () => {
+    manager();
+    const html = await render(ToolsPage, sp());
+    expect(html).toContain("Add new tools or retire ones you no longer use.");
+    expect(html).toContain("Add tool");
+    expect(html).toContain("All 6");
+    expect(html).toContain("Available 2");
+    expect(html).toContain("Checked out 3");
+    expect(html).toContain("Retired 1");
+    expect(html).toContain("Old multimeter");
+    expect(html).toContain("Retired tools stay here for history. They never show in the crew pick list.");
+    expect(html).toContain(`/manager/tools/${TOOL.OM01}/history`);
+    expect(html).not.toMatch(/Retire<span class="sr-only"> OM-01/);
+    expect(html).toMatch(/Retire<span class="sr-only"> HS-02/);
+  });
+
+  it("form copy: empty fields and code hint (MS1)", () => {
+    const html = renderToStaticMarkup(<AddToolFields name="" code="" errors={emptyFieldErrors("", "")} />);
+    expect(html).toContain("Enter a tool name.");
+    expect(html).toContain("Enter a short code.");
+    const preview = renderToStaticMarkup(<AddToolFields name="Torque wrench" code="tw-21" />);
+    expect(preview).toContain("Crew will see");
+    expect(preview).toContain("TW-21");
+    expect(preview).toContain("Letters, a dash, then numbers. Shown on the tool tag.");
+    expect(addToolErrors({ ok: false, code: "FORBIDDEN" }, "x").form).toMatch(/manager/);
+  });
+});
+
+describe("tool history (story 9)", () => {
+  it("shows the timeline newest first with Out now and the summary card", async () => {
+    manager();
+    const html = await render(ToolHistoryPage, { params: Promise.resolve({ id: TOOL.PT04 }) });
+    expect(html).toContain("Out with Sam K.");
+    expect(html).toContain("Out now");
+    expect(html).toContain("Added to tools");
+    expect(html).toContain("Wed Nov 25 · 7:12 AM · due back Tue Dec 1");
+    expect(html).toContain("3 since Nov 9");
+    const newest = html.indexOf("Wed Nov 25 · 7:12 AM");
+    const added = html.indexOf("Mon Nov 9 · 10:02 AM");
+    expect(newest).toBeGreaterThan(-1);
+    expect(added).toBeGreaterThan(newest);
+  });
+
+  it("shows “Never checked out yet” for a tool with only the added event", async () => {
+    manager();
+    const html = await render(ToolHistoryPage, { params: Promise.resolve({ id: TOOL.HS02 }) });
+    expect(html).toContain("Never checked out yet");
+    expect(html).toContain("Added by Jordan P. on Mon Nov 9. Check-outs will show here.");
+  });
+
+  it("shows a friendly state for an unknown id and never queries for a non-uuid", async () => {
+    const calls = manager();
+    const html = await render(ToolHistoryPage, { params: Promise.resolve({ id: "not-a-tool" }) });
+    expect(html).toContain("We couldn&#x27;t find that tool");
+    expect(calls.from.filter((table) => table.startsWith("v_"))).toEqual([]);
+
+    manager();
+    const unknown = await render(ToolHistoryPage, {
+      params: Promise.resolve({ id: "99999999-0000-4000-8000-000000000000" }),
+    });
+    expect(unknown).toContain("We couldn&#x27;t find that tool");
+  });
+});
+
+describe("crew (story 11)", () => {
+  it("lists people with roles and no add/edit/remove controls", async () => {
+    manager();
+    const html = await render(CrewPage);
+    expect(html).toContain("Everyone who can check tools out. 3 people.");
+    expect(html).toContain("Manager + Crew member");
+    expect(html).toContain("Find, My tools, all manager pages");
+    expect(html).toContain("People are set up for the demo");
+    expect(html).not.toMatch(/<button/);
+    expect(html).not.toContain("/manager/people/new");
+    expect(html).not.toMatch(/>(Add|Edit|Remove)\b/);
+  });
+});
+
+describe("add a test crew member", () => {
+  it("renders the form", async () => {
+    manager();
+    const html = await render(PeopleNewPage);
+    expect(html).toContain("Add a test crew member");
+    expect(html).toContain("Add crew member");
+    expect(html).toMatch(/<label[^>]*for="[^"]+"[^>]*>Name<\/label>/);
+  });
+
+  it("shows NAME_TAKEN / INVALID_NAME errors and the success message", () => {
+    const taken = renderToStaticMarkup(<AddCrewFields name="Sam K." error={addCrewErrorMessage("NAME_TAKEN")} />);
+    expect(taken).toContain("Someone already has that name.");
+    const invalid = renderToStaticMarkup(<AddCrewFields name="" error={addCrewErrorMessage("INVALID_NAME")} />);
+    expect(invalid).toContain("Enter a name from 1 to 40 characters.");
+    const added = renderToStaticMarkup(<AddCrewFields name="" added="Riley T." />);
+    expect(added).toContain("Riley T. added as a crew member");
+  });
+});

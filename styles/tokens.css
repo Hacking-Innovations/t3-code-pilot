@@ -1,0 +1,54 @@
+/*
+ * Design tokens — frame DS-01 "Foundations" (Tool crib signage).
+ * Raw values live here; app/globals.css maps them into shadcn + Tailwind v4
+ * via @theme inline. Owned by the scaffold. Lanes do not edit tokens.
+ */
+:root {
+  /* Color (shadcn variable names) */
+  --background: #ffffff; /* page ground, white for glare */
+  --foreground: #141414; /* ink, 18.6:1 on white */
+  --card: #ffffff;
+  --card-foreground: #141414;
+  --popover: #ffffff;
+  --popover-foreground: #141414;
+  --primary: #ffc21a; /* safety yellow: main action + tool tag, always ink text */
+  --primary-foreground: #141414;
+  --secondary: #141414; /* ink slab: nav bar, Checked out badge, Toast */
+  --secondary-foreground: #ffffff;
+  --muted: #f0f0ee; /* concrete floor: skeletons, quiet panels */
+  --muted-foreground: #4f4f4f; /* secondary text, 8.3:1 */
+  --accent: #fff3c9; /* yellow wash: selected row, new row */
+  --accent-foreground: #141414;
+  --destructive: #c1271c; /* overdue + errors, 5.7:1 */
+  --destructive-foreground: #ffffff;
+  --success: #1d7238; /* available, 6.0:1 with white text */
+  --success-foreground: #ffffff;
+  --border: #d4d4d0; /* dividers only */
+  --input: #6e6e6a; /* field outlines, 5.0:1 so fields show in sun */
+  --ring: #0a58ca; /* 3px focus ring; blue because yellow fails on white */
+
+  /* Sidebar (DS-02: ink slab, yellow active item) */
+  --sidebar: #141414;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #ffc21a;
+  --sidebar-primary-foreground: #141414;
+  --sidebar-accent: #ffc21a;
+  --sidebar-accent-foreground: #141414;
+  --sidebar-border: #333333;
+  --sidebar-ring: #0a58ca;
+
+  /* Radius (eyeballed from DS-01; confirm in Paper) */
+  --radius: 0.5rem;
+  --radius-sm-value: 4px;
+  --radius-md-value: 6px;
+  --radius-lg-value: 8px;
+  --radius-xl-value: 12px;
+
+  /* Touch targets */
+  --target: 48px;
+  --target-lg: 56px;
+
+  /* Focus ring */
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 3px;
+}
