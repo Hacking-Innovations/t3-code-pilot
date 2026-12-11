@@ -1,5 +1,5 @@
 "use client";
-/** Desktop sidebar (DS-02 Sidebar): ink slab, yellow active item. */
+/** Desktop sidebar (DS-02 Sidebar): ink slab, yellow active item, faint yellow tint on hover. */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -19,6 +19,18 @@ import { Logo } from "./logo";
 import { CREW_NAV, MANAGER_NAV, isActive, type NavItem } from "./nav-items";
 import type { ShellProps } from "./types";
 
+/**
+ * Hover is a faint yellow tint on the ink slab (white text stays AA); the
+ * active item is the solid yellow fill with ink text and bold, also on hover.
+ */
+const NAV_BUTTON = [
+  "h-target text-base",
+  "hover:bg-sidebar-primary/15 hover:text-sidebar-foreground",
+  "active:bg-sidebar-primary/25 active:text-sidebar-foreground",
+  "data-active:bg-sidebar-primary data-active:font-bold data-active:text-sidebar-primary-foreground",
+  "data-active:hover:bg-sidebar-primary data-active:hover:text-sidebar-primary-foreground",
+].join(" ");
+
 function NavGroup({ label, items, counts, pathname }: { label: string; items: NavItem[]; pathname: string } & Pick<ShellProps, "counts">) {
   return (
     <SidebarGroup>
@@ -30,7 +42,7 @@ function NavGroup({ label, items, counts, pathname }: { label: string; items: Na
             const count = item.count ? counts?.[item.count] : undefined;
             return (
               <SidebarMenuItem key={item.href}>
-                <SidebarMenuButton asChild isActive={active} className="h-target text-base data-[active=true]:font-bold">
+                <SidebarMenuButton asChild isActive={active} className={NAV_BUTTON}>
                   <Link href={item.href} aria-current={active ? "page" : undefined}>
                     <item.icon aria-hidden />
                     <span>{item.label}</span>
