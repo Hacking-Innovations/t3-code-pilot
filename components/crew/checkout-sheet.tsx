@@ -6,16 +6,25 @@
  *   disabled until a day is picked.
  * - Calls Lane D's checkoutTool(). On ok:false it renders D's
  *   <CheckoutResultAlert/> and never branches on the error code itself.
- * - After a failure the page list is refreshed; if the tool is no longer
- *   available (its status from crew_tools(), not the error code) the Badge
- *   flips and the button becomes "Find another tool" (frame 16 right).
+ * - The header owns the only status Badge:
+ *   statusAfterCheckout(code) ?? tool.status (LANE-NOTES-D).
+ * - When the alert renders its own "Find another tool" (ALREADY_CHECKED_OUT,
+ *   TOOL_RETIRED) the sheet hides the date picker and the Check out button and
+ *   adds no second one. ALREADY_YOURS is not a failure: the alert's
+ *   "Go to My tools" is the only action.
+ * - After any other failure the page list is refreshed; if the tool is no
+ *   longer available the button becomes "Find another tool" (frame 16 right).
  */
 import { useRouter } from "next/navigation";
 import { CalendarCheckIcon, LoaderIcon, LogInIcon, RotateCwIcon, SearchIcon } from "lucide-react";
 import { parseISO } from "date-fns";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { CheckoutResultAlert } from "@/components/checkout/checkout-result-alert";
+import {
+  CheckoutResultAlert,
+  rendersFindAnother,
+  statusAfterCheckout,
+} from "@/components/checkout/checkout-result-alert";
 import { OfflineBanner, useOnline } from "@/components/brand/offline-banner";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -62,18 +71,22 @@ export function CheckoutPanel({
 }: CheckoutPanelProps) {
   const todayDate = parseISO(today);
   const selected = dueOn ? parseISO(dueOn) : undefined;
+  // The single status Badge, owned by this header.
+  const kind = (failure && statusAfterCheckout(failure.code)) ?? tool.status;
+  // The alert carries the next step itself: its own "Find another tool", or "Go to My tools".
+  const alertActs = failure !== null && (rendersFindAnother(failure.code) || failure.code === "ALREADY_YOURS");
   // The tool went out while the sheet was open (fresh status from crew_tools()).
   const gone = tool.status !== "available";
   const button = checkoutButtonState({ dueOn, toolCode: tool.code, pending, online, failed: failure !== null });
 
   return (
     <div data-slot="checkout-panel" className="flex flex-col gap-6">
-      <ToolHeading tool={tool} />
+      <ToolHeading tool={tool} status={kind} />
 
-      {failure ? <CheckoutResultAlert result={failure} toolCode={tool.code} /> : null}
+      {failure ? <CheckoutResultAlert result={failure} toolCode={tool.code} onFindAnother={onFindAnother} /> : null}
       <OfflineBanner description="Checking out needs a signal." />
 
-      {gone ? (
+      {alertActs ? null : gone ? (
         <Button variant="outline" size="lg" className="w-full" onClick={onFindAnother}>
           <SearchIcon aria-hidden className="size-5" /> Find another tool
         </Button>

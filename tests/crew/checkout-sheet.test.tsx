@@ -122,6 +122,51 @@ describe("CheckoutPanel", () => {
   });
 });
 
+describe("CheckoutPanel joined with Lane D's alert", () => {
+  const count = (html: string, re: RegExp) => html.match(re)?.length ?? 0;
+  const BADGE = /data-slot="(status-)?badge"/g;
+  const FIND_ANOTHER = /Find another tool<\/button>/g;
+
+  it.each([
+    ["ALREADY_CHECKED_OUT", "available"],
+    ["ALREADY_CHECKED_OUT", "checked_out"],
+    ["TOOL_RETIRED", "available"],
+    ["TOOL_RETIRED", "checked_out"],
+  ] as const)("%s (tool status %s): exactly one Find another tool, no picker, no Check out", (code, status) => {
+    const html = render({ tool: { ...iw12, status }, dueOn: "2026-12-02", failure: { ok: false, code } });
+    expect(count(html, FIND_ANOTHER)).toBe(1);
+    expect(html).not.toContain('data-slot="calendar"');
+    expect(html).not.toMatch(/Check out IW-12|Try again/);
+    expect(html).toContain("IW-12"); // toolCode reaches the alert copy
+  });
+
+  it("ALREADY_YOURS is not a failure: Go to My tools, no Try again, no Find another tool", () => {
+    const html = render({ dueOn: "2026-12-02", failure: { ok: false, code: "ALREADY_YOURS" } });
+    expect(html).toContain("Go to My tools");
+    expect(html).toMatch(/<a[^>]*href="\/my-tools"/);
+    expect(html).not.toContain("Try again");
+    expect(html).not.toContain("Find another tool");
+    expect(html).not.toContain('data-slot="calendar"');
+  });
+
+  it.each([
+    [null, "available"],
+    ["UNKNOWN", "available"],
+    ["ALREADY_CHECKED_OUT", "checked_out"],
+    ["TOOL_RETIRED", "retired"],
+    ["ALREADY_YOURS", "with_you"],
+  ] as const)("failure %s: one status Badge, in the header, showing %s", (code, kind) => {
+    const html = render({ dueOn: "2026-12-02", failure: code ? { ok: false, code } : null });
+    expect(count(html, BADGE)).toBe(1);
+    expect(html).toContain(`data-kind="${kind}"`);
+    // It sits in the header (ToolHeading), not in the alert below it.
+    const heading = html.indexOf('data-slot="tool-heading"');
+    const badge = html.indexOf('data-slot="status-badge"');
+    expect(badge).toBeGreaterThan(heading);
+    if (code) expect(badge).toBeLessThan(html.indexOf("data-code"));
+  });
+});
+
 describe("CantCheckoutPanel (frame 10)", () => {
   it("says the tool is already out, nothing was saved, and names no holder", () => {
     const id08 = TOOLS.find((t) => t.code === "ID-08")!;
