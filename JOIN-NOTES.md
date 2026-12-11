@@ -53,3 +53,22 @@ Env: `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_ANON_
 | `npx pnpm@9 test` | 15 files, 152 tests pass |
 | `npx pnpm@9 test:race` | 1 file, 9 tests pass |
 | `npx pnpm@9 build` | pass |
+
+## QC fix round
+
+Both should-fix items from QC, on top of `55ca974` (Lane C's `verify/` is untouched).
+
+**Fix 1, nested `<main>` (`c9f2c56`)**
+- `components/ui/sidebar.tsx`: `SidebarInset` renders a `div` instead of `<main>`. Its `data-slot="sidebar-inset"` and classes are unchanged, and its props type is now `ComponentProps<"div">`. The shell's `<main id="main">` (`components/shell/app-shell.tsx`) is now the only main landmark.
+- I checked the other places that could depend on it. `AppShell` is the only user of `SidebarInset`, there is no skip link, and no test selects on `main`. `verify/checks/11-crew.ts` uses `#main`, which still matches. The sign-in screen has its own single `<main>` outside the shell.
+- Test: `tests/scaffold/app-shell.test.tsx`. The rendered `AppShell`, as crew and as manager, has exactly one `<main>` (`id="main"`) and a `div` sidebar inset.
+
+**Fix 2, dialog and sheet titles at about 16px (this commit)**
+- **Cause:** the scaffold's merge helper is shadcn's `cn` package (a compiled tailwind-merge drop-in), not `tailwind-merge` itself. It didn't recognise `type-display-*`, so `font-heading text-base font-medium` survived next to the display class.
+- `lib/utils.ts`: `cn` now comes from `createCn()` (`cn/config`), with a `type-display` class group (`3xl`, `2xl`, `xl`) that overrides font-size, font-weight, font-family and leading. All other merging is unchanged.
+- `components/ui/dialog.tsx` and `components/ui/sheet.tsx` now import `cn` from `@/lib/utils` (the shadcn `utils` alias) instead of `"cn"`. The base classes stay, so titles without a display class (the `CommandDialog` title and the mobile sidebar's sr-only `SheetTitle`) keep `text-base font-medium`. There is no AlertDialog component in the repo.
+- **Result:** Check out, Can't check out and Check in {code}? render `type-display-2xl` (34px, Archivo 800). Add a tool and Retire {code}? / Can't retire {code} yet render `type-display-xl` (26px).
+- Test: `tests/scaffold/cn-type-display.test.tsx`. `cn("text-base font-medium", "type-display-2xl")` gives only the display class, for all three sizes. Rendered `DialogTitle` and `SheetTitle` with a display class have no `text-base`, `font-medium` or `font-heading`. A plain `DialogTitle` keeps `text-base font-medium`, and ordinary merges such as `text-base` then `text-lg` are unchanged.
+- **Not done (outside this fix):** the other 21 `components/ui/*` files still import the stock `cn`, which doesn't know our custom utilities. Only one place is affected today: `SidebarGroupLabel` gets `type-caps` from `components/shell/app-sidebar.tsx`, and its base `text-xs font-medium` survives. Fixing that would mean adding `type-caps` to the group and pointing `sidebar.tsx` at `@/lib/utils`.
+
+**Checks** (same placeholder env as above): `typecheck` pass, `lint` pass, `test` 17 files and 162 tests pass, `test:race` 1 file and 9 tests pass, `build` pass.
