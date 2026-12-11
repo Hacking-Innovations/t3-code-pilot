@@ -8,7 +8,7 @@ If you need a change in a file you don't own, ask for it in your PR body; do not
 |---|---|
 | `app/layout.tsx`, `app/page.tsx`, `app/globals.css`, `app/(app)/layout.tsx` | Scaffold |
 | `styles/tokens.css`, `components/ui/**`, `components/brand/**`, `components/shell/**`, `components/scaffold/**` | Scaffold |
-| `lib/contracts/**`, `lib/dates.ts`, `lib/utils.ts`, `lib/supabase/client.ts`, `lib/supabase/server.ts`, `lib/supabase/env.ts`, `lib/supabase/proxy.ts`, `proxy.ts`, `hooks/**` | Scaffold |
+| `lib/contracts/**`, `lib/dates.ts`, `lib/utils.ts`, `lib/supabase/client.ts`, `lib/supabase/server.ts`, `lib/supabase/config.ts`, `lib/supabase/proxy.ts`, `proxy.ts`, `hooks/**` | Scaffold |
 | `package.json`, lockfile, `next.config.ts`, `tsconfig.json`, `eslint.config.mjs`, `vitest*.mts`, `playwright.config.ts`, `components.json`, `.env.example`, `.github/**`, `tests/scaffold/**` | Scaffold |
 | `app/(auth)/sign-in/**` (incl. frame 19 + first-run variant) | **A** |
 | `app/(app)/find/**`, `app/(app)/my-tools/**` | **A** |

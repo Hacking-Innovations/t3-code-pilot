@@ -7,7 +7,7 @@
  */
 import { redirect } from "next/navigation";
 import type { ActingRole, AddCrewResult, SignInResult } from "@/lib/contracts";
-import { supabasePublicEnv } from "@/lib/supabase/env";
+import { supabasePublicEnv } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 
 /** Sign in as an existing person with a picked role. */

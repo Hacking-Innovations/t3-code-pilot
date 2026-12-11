@@ -6,7 +6,7 @@ import "server-only";
  */
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { requireSupabasePublicEnv } from "./env";
+import { requireSupabasePublicEnv } from "./config";
 
 export async function createClient() {
   const { url, anonKey } = requireSupabasePublicEnv();

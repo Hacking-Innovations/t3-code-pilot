@@ -9,7 +9,7 @@ import "server-only";
  */
 import { cache } from "react";
 import type { Session } from "@/lib/contracts";
-import { supabasePublicEnv } from "@/lib/supabase/env";
+import { supabasePublicEnv } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 
 export const getSession = cache(async (): Promise<Session | null> => {

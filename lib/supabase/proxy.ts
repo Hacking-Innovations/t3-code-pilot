@@ -5,7 +5,7 @@
  */
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { supabasePublicEnv } from "./env";
+import { supabasePublicEnv } from "./config";
 
 const PUBLIC_PATHS = ["/sign-in"];
 
