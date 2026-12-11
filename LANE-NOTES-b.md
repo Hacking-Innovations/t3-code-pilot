@@ -31,8 +31,10 @@ supabase test db        # runs supabase/tests/**/*.test.sql with pg_prove
   empty they skip with a diag.
 - Files 90 and 91 delete only their own fixed-id rows at the end. Those deletes run only in these two
   local test files.
-- dblink connects with `dbname=postgres user=postgres password=postgres host=127.0.0.1 port=5432`,
-  the Supabase local default inside the DB container. To override it, set the GUC
+- dblink connects to the server's own address as the test session sees it
+  (`inet_server_addr()` / `inet_server_port()`, falling back to 127.0.0.1:5432) as `postgres` / `postgres`.
+  In the Supabase local image `postgres` is not a superuser and 127.0.0.1 is `trust` in pg_hba, so dblink
+  needs the docker-network address, where scram-sha-256 makes it use the password. Override with the GUC
   `t3.test_dblink_conn`, for example through `PGOPTIONS`.
 - If a run was aborted, run `supabase db reset` again.
 - Assumptions about the local stack that have not been checked:

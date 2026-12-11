@@ -8,9 +8,9 @@
 -- DELETE is allowed ONLY in these local throwaway concurrency test files
 -- (90_*, 91_*). Never in migrations, app code, or against demo/live.
 --
--- Connection string: the Supabase CLI local default, seen from inside the DB
--- container (dblink connects from the server itself):
---   dbname=postgres user=postgres password=postgres host=127.0.0.1 port=5432
+-- Connection string: by default the server's own address as the test session
+-- sees it (inet_server_addr()/inet_server_port(), falling back to
+-- 127.0.0.1:5432), user postgres / password postgres (Supabase CLI local default).
 -- Override with the GUC t3.test_dblink_conn (see 90_concurrent_first_run).
 
 create extension if not exists pgtap with schema extensions;
@@ -23,9 +23,15 @@ returns text
 language sql
 stable
 as $$
+  -- Default: the server's own address as this session sees it. In the
+  -- Supabase local image postgres is not a superuser and 127.0.0.1 is `trust`
+  -- in pg_hba, so dblink refuses it; the docker-network address uses
+  -- scram-sha-256, so the password is actually used there.
   select coalesce(
     nullif(current_setting('t3.test_dblink_conn', true), ''),
-    'dbname=postgres user=postgres password=postgres host=127.0.0.1 port=5432'
+    'host=' || coalesce(host(inet_server_addr()), '127.0.0.1')
+      || ' port=' || coalesce(inet_server_port()::text, '5432')
+      || ' dbname=postgres user=postgres password=postgres'
   );
 $$;
 
