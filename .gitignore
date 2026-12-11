@@ -20,3 +20,6 @@ test-results
 .claude/
 *.log
 .DS_Store
+/build
+*.pem
+.pnpm-debug.log*
