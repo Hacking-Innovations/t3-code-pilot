@@ -50,7 +50,7 @@ return <AppShell session={session} counts={{ myTools: mine.ok ? mine.data.length
   `app/(auth)/sign-in/roster.ts` (calls `sign_in_roster()`), `app/(auth)/sign-in/sign-in-screen.tsx`,
   plus `app/(auth)/sign-in/loading.tsx`.
 - The calendar shows a full month ("December 2026") instead of the drawn two-week "Nov – Dec" strip.
-- Days that are out (`with_you`) link to My tools instead of opening a sheet (no frame for that tap).
+- Tools that are with you (`with_you`) link to My tools instead of opening a sheet (no frame for that tap).
 - The "Due Dec 2" Badge is rendered in `components/crew/due-badge.tsx` with the Checked out style,
   because the scaffold `StatusBadge` has no "Due <date>" kind.
 - First run (not drawn) uses an info Alert + Input + Label + Button: "Start as manager".
