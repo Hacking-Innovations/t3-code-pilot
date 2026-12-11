@@ -1,0 +1,77 @@
+# Supabase CLI config for LOCAL development and pgTAP only (Lane B).
+# The hosted projects (t3-code-pilot-demo, t3-code-pilot-live) are configured in
+# the dashboard; nothing here is pushed to them.
+
+project_id = "t3-code-pilot"
+
+[api]
+enabled = true
+port = 54321
+# Only the public schema is exposed through PostgREST.
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.pooler]
+enabled = false
+
+[db.migrations]
+enabled = true
+
+[db.seed]
+# The demo seed (supabase/seed/DEMO-ONLY-seed.sql) is run by hand against the
+# demo project only. It must never run on `supabase db reset`.
+enabled = false
+sql_paths = []
+
+[realtime]
+enabled = false
+
+[studio]
+enabled = true
+port = 54323
+api_url = "http://127.0.0.1"
+
+[inbucket]
+enabled = true
+port = 54324
+
+[storage]
+enabled = false
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+additional_redirect_urls = ["http://127.0.0.1:3000", "http://localhost:3000"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+# Nobody can self-register with the anon key. People are created only by the
+# server (service role) through startFirstRun / addCrewMember.
+enable_signup = false
+enable_anonymous_sign_ins = false
+enable_manual_linking = false
+
+[auth.email]
+enable_signup = false
+double_confirm_changes = true
+enable_confirmations = false
+secure_password_change = false
+max_frequency = "1s"
+otp_length = 6
+otp_expiry = 3600
+
+[auth.sms]
+enable_signup = false
+enable_confirmations = false
+
+[edge_runtime]
+enabled = false
+
+[analytics]
+enabled = false
