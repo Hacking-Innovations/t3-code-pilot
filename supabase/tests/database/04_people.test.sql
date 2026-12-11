@@ -99,7 +99,8 @@ reset role;
 -- ---------------------------------------------------------------------------
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"50000000-0000-4000-8000-000000000001","role":"authenticated","session_id":"60000000-0000-4000-8000-000000000003"}';
-select throws_ok($$select * from public.add_crew_person('50000000-0000-4000-8000-000000000004', 'Pat Q.', '50000000-0000-4000-8000-000000000001')$$, '42501', null, 'authenticated manager: add_crew_person() no EXECUTE (server action only)');
+-- Privilege assertion, not a call (calling without EXECUTE crashed the backend in run #1).
+select ok(not has_function_privilege(current_user, 'public.add_crew_person(uuid, text, uuid)', 'execute'), 'authenticated manager: add_crew_person() no EXECUTE (server action only)');
 select throws_ok($$insert into public.app_sessions (session_id, person_id, acting_role) values ('60000000-0000-4000-8000-000000000005', '50000000-0000-4000-8000-000000000001', 'manager')$$, '42501', null, 'authenticated manager: app_sessions insert denied');
 reset role;
 

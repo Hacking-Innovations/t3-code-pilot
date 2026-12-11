@@ -110,7 +110,7 @@ select is((select count(*) from public.crew_tools(null)), 4::bigint, 'crew_tools
 select is((select count(*) from public.crew_tools('  saw ')), 1::bigint, 'crew_tools: q is trimmed');
 
 set local request.jwt.claims = '{"role":"authenticated"}';
-select throws_ok($$select * from public.crew_tools()$$, 'P0001', 'NOT_SIGNED_IN', 'crew_tools: no sub raises NOT_SIGNED_IN');
+select throws_ok($$select count(*) from public.crew_tools('')$$, 'P0001', 'NOT_SIGNED_IN', 'crew_tools: no sub raises NOT_SIGNED_IN');
 select throws_ok($$select * from public.check_in_tool('30000000-0000-4000-8000-000000000001')$$, 'P0001', 'NOT_SIGNED_IN', 'check_in_tool: no sub raises NOT_SIGNED_IN');
 
 -- ===========================================================================
@@ -161,7 +161,7 @@ select is(
 -- crew no longer sees retired tools in the pick list
 set local request.jwt.claims = '{"sub":"10000000-0000-4000-8000-000000000002","role":"authenticated","session_id":"20000000-0000-4000-8000-000000000003"}';
 select ok(
-  not exists (select 1 from public.crew_tools() where code in ('ZZ-9', 'OM-01')),
+  not exists (select 1 from public.crew_tools('') where code in ('ZZ-9', 'OM-01')),
   'crew: crew_tools() excludes retired tools'
 );
 

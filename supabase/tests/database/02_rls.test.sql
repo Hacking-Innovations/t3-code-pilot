@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(85);
+select plan(86);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (as postgres)
@@ -59,10 +59,12 @@ select throws_ok('select * from public.v_overdue', '42501', null, 'anon: v_overd
 select throws_ok('select * from public.v_tool_history', '42501', null, 'anon: v_tool_history denied');
 select throws_ok('select * from public.v_crew', '42501', null, 'anon: v_crew denied');
 select throws_ok('select * from public.v_tools_admin', '42501', null, 'anon: v_tools_admin denied');
-select throws_ok('select * from public.crew_tools()', '42501', null, 'anon: crew_tools() no EXECUTE');
-select throws_ok('select public.is_manager()', '42501', null, 'anon: is_manager() no EXECUTE');
+-- No-EXECUTE checks are privilege assertions, never calls: calling a function
+-- the role cannot execute inside throws_ok crashed the backend (pgTAP run #1).
+select ok(not has_function_privilege(current_user, 'public.crew_tools(text)', 'execute'), 'anon: crew_tools() no EXECUTE');
+select ok(not has_function_privilege(current_user, 'public.is_manager()', 'execute'), 'anon: is_manager() no EXECUTE');
 select throws_ok($$insert into public.tools (code, name) values ('AN-1', 'Anon tool')$$, '42501', null, 'anon: tools insert denied');
-select throws_ok($$insert into public.checkouts (tool_id, due_on) values ('30000000-0000-4000-8000-000000000001', public.yard_today())$$, '42501', null, 'anon: checkouts insert denied');
+select throws_ok($$insert into public.checkouts (tool_id, due_on) values ('30000000-0000-4000-8000-000000000001', current_date + 1)$$, '42501', null, 'anon: checkouts insert denied');
 select throws_ok($$insert into public.people (id, display_name, initials) values (gen_random_uuid(), 'Anon', 'A')$$, '42501', null, 'anon: people insert denied');
 select is((select count(*) from public.sign_in_roster()), 3::bigint, 'anon: sign_in_roster() returns the roster');
 
@@ -125,8 +127,8 @@ select throws_ok($$delete from public.tools where id = '30000000-0000-4000-8000-
 select throws_ok($$update public.checkouts set checked_in_at = now() where id = '40000000-0000-4000-8000-000000000001'$$, '42501', null, 'manager: checkouts update denied');
 select throws_ok($$delete from public.checkouts where id = '40000000-0000-4000-8000-000000000001'$$, '42501', null, 'manager: checkouts delete denied');
 select throws_ok($$insert into public.app_sessions (session_id, person_id, acting_role) values (gen_random_uuid(), '10000000-0000-4000-8000-000000000001', 'manager')$$, '42501', null, 'manager: app_sessions insert denied');
-select throws_ok($$select * from public.create_first_manager(gen_random_uuid(), 'Nope')$$, '42501', null, 'manager: create_first_manager() no EXECUTE');
-select throws_ok($$select * from public.add_crew_person(gen_random_uuid(), 'Nope', '10000000-0000-4000-8000-000000000001')$$, '42501', null, 'manager: add_crew_person() no EXECUTE');
+select ok(not has_function_privilege(current_user, 'public.create_first_manager(uuid, text)', 'execute'), 'manager: create_first_manager() no EXECUTE');
+select ok(not has_function_privilege(current_user, 'public.add_crew_person(uuid, text, uuid)', 'execute'), 'manager: add_crew_person() no EXECUTE');
 
 reset role;
 
@@ -150,7 +152,7 @@ select is((select count(*) from public.v_tools_admin), 0::bigint, 'manager-as-cr
 select throws_ok($$insert into public.tools (code, name) values ('MC-1', 'Crew session tool')$$, '42501', null, 'manager-as-crew: tools insert denied by RLS');
 select throws_ok($$select * from public.retire_tool('30000000-0000-4000-8000-000000000001')$$, 'P0001', 'FORBIDDEN', 'manager-as-crew: retire_tool() raises FORBIDDEN');
 select throws_ok($$select * from public.check_in_tool('30000000-0000-4000-8000-000000000002')$$, 'P0001', 'NOT_YOURS', 'manager-as-crew: check_in_tool() of a crew tool raises NOT_YOURS');
-select is((select count(*) from public.crew_tools()), 4::bigint, 'manager-as-crew: crew_tools() still works (crew pick list)');
+select is((select count(*) from public.crew_tools('')), 4::bigint, 'manager-as-crew: crew_tools() still works (crew pick list)');
 
 reset role;
 
@@ -212,7 +214,7 @@ select throws_ok($$update public.checkouts set checked_in_at = now() where id = 
 select throws_ok($$delete from public.checkouts where id = '40000000-0000-4000-8000-000000000001'$$, '42501', null, 'crew: checkouts delete denied');
 select throws_ok($$select * from public.retire_tool('30000000-0000-4000-8000-000000000001')$$, 'P0001', 'FORBIDDEN', 'crew: retire_tool() raises FORBIDDEN');
 select results_eq(
-  'select code, status from public.crew_tools()',
+  $$select code, status from public.crew_tools('')$$,
   $$values ('AG-02'::text, 'available'::text),
            ('CD-07'::text, 'with_you'::text),
            ('CS-11'::text, 'available'::text),
@@ -229,6 +231,13 @@ select is(
   pg_get_function_result('public.crew_tools(text)'::regprocedure),
   'TABLE(id uuid, code text, name text, status text)',
   'crew_tools() returns only id, code, name, status (no holder)'
+);
+-- Calls in these files pass q explicitly; the default (used by PostgREST when
+-- q is omitted) is checked from the catalog instead.
+select is(
+  pg_get_function_arguments('public.crew_tools(text)'::regprocedure),
+  $$q text DEFAULT ''::text$$,
+  'crew_tools(q) defaults q to empty string'
 );
 
 select * from finish();
