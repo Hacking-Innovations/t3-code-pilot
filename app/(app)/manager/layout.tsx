@@ -1,5 +1,5 @@
 /**
- * OWNED BY LANE B. Scaffold placeholder.
+ * Manager section layout (Lane B).
  * Second guard only (plan §2.4): every manager page.tsx must ALSO call
  * requireManager() before any data query, because layouts and pages render in parallel.
  */
