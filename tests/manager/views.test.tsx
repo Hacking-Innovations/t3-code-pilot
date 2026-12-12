@@ -27,6 +27,7 @@ import ToolsPage from "@/app/(app)/manager/tools/page";
 import WhoHasWhatPage from "@/app/(app)/manager/who-has-what/page";
 import { AddCrewFields, addCrewErrorMessage } from "@/components/manager/add-crew-form";
 import { AddToolFields, addToolErrors, emptyFieldErrors } from "@/components/manager/add-tool-dialog";
+import { getWhoHasWhat } from "@/lib/queries/manager";
 
 function manager(tables = demoTables()) {
   const fake = createFakeSupabase({ sub: JORDAN, actingRole: "manager", tables });
@@ -49,6 +50,45 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("who has what (story 7)", () => {
+  it("puts the most overdue first and keeps the incoming order of on-time checkouts", async () => {
+    const tables = demoTables();
+    const [threeDays, twoDays, pipe, laser, impact] = tables.v_who_has_what;
+    manager({ ...tables, v_who_has_what: [impact, twoDays, pipe, threeDays, laser] });
+
+    const rows = await getWhoHasWhat();
+    expect(rows.map((row) => row.toolCode)).toEqual(["CD-07", "HD-05", "ID-08", "PT-04", "LL-03"]);
+  });
+
+  it("preserves ties and treats a checkout due today as on time", async () => {
+    const tables = demoTables();
+    const [drill, hammer, pipe, laser] = tables.v_who_has_what;
+    const tied = { ...hammer, days_late: drill.days_late, due_on: drill.due_on };
+    const today = { ...pipe, due_on: "2026-11-30" };
+    manager({ ...tables, v_who_has_what: [laser, tied, today, drill] });
+
+    const rows = await getWhoHasWhat();
+    expect(rows.map((row) => row.toolCode)).toEqual(["HD-05", "CD-07", "LL-03", "PT-04"]);
+  });
+
+  it("shows red overdue badges with days late in both the table and phone cards", async () => {
+    const tables = demoTables();
+    const [drill, hammer, pipe] = tables.v_who_has_what;
+    const oneDay = { ...hammer, days_late: 1, due_on: "2026-11-29" };
+    manager({ ...tables, v_who_has_what: [pipe, oneDay, drill] });
+
+    const html = await render(WhoHasWhatPage, sp());
+    const layouts = html.match(/<tbody.*?<\/tbody>|<ul.*?<\/ul>/g) ?? [];
+    expect(layouts).toHaveLength(2);
+    for (const layout of layouts) {
+      expect(layout.match(/Cordless drill|Hammer drill|Pipe threader/g)).toEqual([
+        "Cordless drill", "Hammer drill", "Pipe threader",
+      ]);
+      expect(layout.match(/data-overdue="true"/g)).toHaveLength(2);
+      const badges = layout.match(/<span[^>]*bg-destructive[^>]*>.*?<\/span>/g) ?? [];
+      expect(badges.map((badge) => badge.replace(/<[^>]+>/g, ""))).toEqual(["Overdue · 3 days", "Overdue · 1 day"]);
+    }
+  });
+
   it("lists every open checkout with summary, overdue link and yard today", async () => {
     manager();
     const html = await render(WhoHasWhatPage, sp());

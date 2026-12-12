@@ -85,7 +85,7 @@ export function WhoHasWhatView({
       ) : (
         <>
           <WhoHasWhatTable rows={shown} today={today} timeZone={timeZone} />
-          <OpenCheckoutCards rows={shown} today={today} />
+          <OpenCheckoutCards rows={shown} today={today} showOverdueLabel />
           {trimmed ? (
             <p className="text-base text-muted-foreground">
               {shown.length} of {rows.length} shown · filtered by “{trimmed}”
