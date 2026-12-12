@@ -64,7 +64,7 @@ export function CheckinPanel({ checkout, today, pending, online, error, onConfir
         </DialogClose>
       ) : (
         <div className="flex flex-col gap-2">
-          <Button size="lg" className="w-full" disabled={pending || !online} onClick={onConfirm}>
+          <Button variant="success" size="lg" className="w-full" disabled={pending || !online} onClick={onConfirm}>
             {pending ? (
               <LoaderIcon aria-hidden className="size-5 motion-safe:animate-spin" />
             ) : copy ? (
@@ -89,11 +89,9 @@ export function CheckinPanel({ checkout, today, pending, online, error, onConfir
 export interface CheckinDialogProps {
   checkout: MyCheckout;
   today: string;
-  /** Overdue cards get the yellow (primary) button; others get outline. */
-  emphasis?: boolean;
 }
 
-export function CheckinDialog({ checkout, today, emphasis = false }: CheckinDialogProps) {
+export function CheckinDialog({ checkout, today }: CheckinDialogProps) {
   const router = useRouter();
   const online = useOnline();
   const [open, setOpen] = useState(false);
@@ -130,7 +128,7 @@ export function CheckinDialog({ checkout, today, emphasis = false }: CheckinDial
       }}
     >
       <DialogTrigger asChild>
-        <Button variant={emphasis ? "default" : "outline"} size="lg" className="w-full" disabled={!online}>
+        <Button variant="success" size="lg" className="w-full" disabled={!online}>
           <LogOutIcon aria-hidden className="size-5" /> Check in
         </Button>
       </DialogTrigger>
