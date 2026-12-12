@@ -4,15 +4,16 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { JORDAN, TOOL, createFakeSupabase, demoTables } from "./fake-supabase";
+import { JORDAN, SAM, TOOL, createFakeSupabase, demoTables } from "./fake-supabase";
 
-const state = vi.hoisted(() => ({ client: null as unknown }));
+const state = vi.hoisted(() => ({ client: null as unknown, params: new URLSearchParams() }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ getAll: () => [], set: () => {} })) }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/manager/who-has-what",
+  useSearchParams: () => state.params,
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
   redirect: vi.fn(),
 }));
@@ -44,6 +45,7 @@ async function render(page: unknown, props: unknown = {}): Promise<string> {
 const sp = (q?: string) => ({ searchParams: Promise.resolve(q ? { q } : {}) });
 
 beforeEach(() => {
+  state.params = new URLSearchParams();
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://fake.supabase.test");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "fake-anon-key");
 });
@@ -99,10 +101,50 @@ describe("who has what (story 7)", () => {
     expect(html).toContain("Overdue (2)");
     expect(html).toContain("2 overdue");
     expect(html).toContain("5 tools out · 3 people");
+    expect(html).toContain('<option value="" selected="">All crew</option>');
+    expect(html.match(/<option /g)).toHaveLength(4);
+    expect(html.split("<tbody")[1].match(/<tr /g)).toHaveLength(5);
+    expect(html.match(/<li>/g)).toHaveLength(5);
     expect(html).toContain("Overdue · 3 days");
     expect(html).toContain("Due tomorrow");
     expect(html).toContain("Was due Fri Nov 27");
     expect(html).toContain(`/manager/tools/${TOOL.PT04}/history`);
+  });
+
+  it("restores the crew ID from the URL for both the table and phone cards", async () => {
+    manager();
+    state.params.set("crew", SAM);
+    const html = await render(WhoHasWhatPage, sp());
+    expect(html).toContain(`<option value="${SAM}" selected="">Sam K.</option>`);
+    expect(html).toContain("3 tools out · 1 person");
+    expect(html).toContain("1 overdue");
+    const [table, cards] = html.split("</table>");
+    for (const list of [table, cards]) {
+      expect(list).toContain("Hammer drill");
+      expect(list).toContain("Pipe threader");
+      expect(list).toContain("Impact driver");
+      expect(list).not.toContain("Cordless drill");
+      expect(list).not.toContain("Laser level");
+    }
+  });
+
+  it("searches within the selected crew member's tools without narrowing the dropdown", async () => {
+    manager();
+    state.params.set("crew", SAM);
+    const html = await render(WhoHasWhatPage, sp("drill"));
+    expect(html).toContain("1 of 3 shown · filtered by “drill”");
+    expect(html).toContain("Hammer drill");
+    expect(html).not.toContain("Cordless drill");
+    expect(html).not.toContain("Pipe threader");
+    expect(html.match(/<option /g)).toHaveLength(4);
+  });
+
+  it("falls back to All crew for a stale crew ID", async () => {
+    manager();
+    state.params.set("crew", "unknown");
+    const html = await render(WhoHasWhatPage, sp());
+    expect(html).toContain('<option value="" selected="">All crew</option>');
+    expect(html).toContain("5 tools out · 3 people");
   });
 
   it("filters by crew name (M03)", async () => {
