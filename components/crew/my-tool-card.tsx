@@ -1,7 +1,6 @@
 /**
  * One tool on My tools (frames 09, 17, 30, 37; story 4).
- * Overdue variant: red edge, "Overdue · N days" Badge, "Was due …" in red,
- * and a yellow (primary) Check in button.
+ * Overdue variant: red edge, "Overdue · N days" Badge and "Was due …" in red.
  */
 import type { ReactNode } from "react";
 import { ToolTag } from "@/components/brand/tool-tag";

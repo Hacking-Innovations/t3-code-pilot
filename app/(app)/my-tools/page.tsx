@@ -13,7 +13,7 @@ import { MyToolCard } from "@/components/crew/my-tool-card";
 import { MyToolsHeader, MyToolsLoadError } from "@/components/crew/my-tools-states";
 import { NothingOut } from "@/components/crew/nothing-out";
 import { getSession } from "@/lib/auth/session";
-import { isOverdue, yardToday } from "@/lib/dates";
+import { yardToday } from "@/lib/dates";
 import { getMyCheckouts } from "@/lib/queries/crew";
 
 export const metadata: Metadata = { title: "My tools · Tool Checkout" };
@@ -62,7 +62,7 @@ export default async function MyToolsPage() {
                 <MyToolCard
                   checkout={c}
                   today={today}
-                  action={<CheckinDialog checkout={c} today={today} emphasis={isOverdue(c.dueOn, today)} />}
+                  action={<CheckinDialog checkout={c} today={today} />}
                 />
               </li>
             ))}

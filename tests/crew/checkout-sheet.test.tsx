@@ -98,7 +98,11 @@ describe("CheckoutPanel", () => {
 
   it("enables the button and names the tool once a date is picked", () => {
     const html = render({ dueOn: "2026-12-02" });
-    expect(mainButton(html)).not.toMatch(DISABLED);
+    const button = mainButton(html);
+    expect(button).not.toMatch(DISABLED);
+    expect(button).toContain('data-variant="success"');
+    expect(button).toContain("h-target-lg");
+    expect(button).toContain("w-full");
     expect(html).toContain("Check out IW-12");
     expect(html).toContain("Wed Dec 2");
     expect(html).toContain("2 days");

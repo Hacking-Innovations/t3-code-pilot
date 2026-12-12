@@ -134,6 +134,7 @@ export function CheckoutPanel({
 
           <div className="flex flex-col gap-3">
             <Button
+              variant="success"
               size="lg"
               className="w-full"
               disabled={button.disabled}

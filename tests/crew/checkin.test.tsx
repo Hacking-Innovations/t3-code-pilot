@@ -76,7 +76,17 @@ describe("checkinTool()", () => {
   });
 });
 
-describe("check-in copy (frame 18)", () => {
+describe("crew check-in", () => {
+  it("uses a large full-width success button to open the dialog", async () => {
+    const { CheckinDialog } = await import("@/components/crew/checkin-dialog");
+    const html = renderToStaticMarkup(<CheckinDialog checkout={checkout()} today={TODAY} />);
+    expect(html).toContain('aria-haspopup="dialog"');
+    expect(html).toContain('data-variant="success"');
+    expect(html).toContain("h-target-lg");
+    expect(html).toContain("w-full");
+    expect(html).toContain("Check in");
+  });
+
   it("NOT_YOURS reads 'This tool isn't checked out to you' with Close, not Try again", () => {
     expect(checkinErrorCopy("NOT_YOURS")).toEqual({
       title: "This tool isn't checked out to you",
@@ -121,6 +131,7 @@ describe("check-in copy (frame 18)", () => {
       </Dialog>,
     );
     expect(html).toContain("Yes, check it in");
+    expect(html).toMatch(/<button[^>]*data-variant="success"[^>]*>.*?Yes, check it in<\/button>/);
     expect(html).toContain("Cancel");
     expect(html).toContain("due Wed Dec 2");
   });
