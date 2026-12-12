@@ -9,6 +9,7 @@ export const ADMIN_CONTROL_SNIPPETS = [
 export const MANAGER_PATHS = [
   "/manager/who-has-what",
   "/manager/overdue",
+  "/manager/top-tools",
   "/manager/tools",
   "/manager/tools/0d000000-0000-4000-8000-0000000a0009/history",
   "/manager/crew",

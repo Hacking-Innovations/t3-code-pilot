@@ -1,6 +1,7 @@
 /** Nav destinations for the shell. Owned by the scaffold. */
 import {
   BoxIcon,
+  ChartBarIcon,
   SearchIcon,
   TriangleAlertIcon,
   UserIcon,
@@ -28,6 +29,7 @@ export const MANAGER_NAV: NavItem[] = [
   { href: "/manager/overdue", label: "Overdue", short: "Overdue", icon: TriangleAlertIcon, count: "overdue" },
   { href: "/manager/tools", label: "Tools", short: "Tools", icon: BoxIcon },
   { href: "/manager/crew", label: "Crew", short: "Crew", icon: UserIcon },
+  { href: "/manager/top-tools", label: "Top tools", short: "Top tools", icon: ChartBarIcon },
 ];
 
 export const MANAGER_HOME = "/manager/who-has-what";

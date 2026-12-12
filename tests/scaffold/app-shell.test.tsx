@@ -22,6 +22,7 @@ describe("AppShell landmarks", () => {
     expect(html.match(/<main\b/g)).toHaveLength(1);
     expect(html).toMatch(/<main id="main"/);
     expect(html).toMatch(/<div data-slot="sidebar-inset"/);
+    expect(html.includes('href="/manager/top-tools"')).toBe(actingRole === "manager");
   });
 
   it("desktop nav: hover is a faint tint, the active item stays the solid yellow fill", () => {

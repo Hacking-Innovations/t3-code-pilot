@@ -1,5 +1,5 @@
 "use client";
-/** Manager phone Tabs: Out now / Overdue / Tools / Crew. Shown on /manager/* for manager sessions only. */
+/** Phone tabs for manager sessions on /manager/* routes. */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -20,7 +20,7 @@ export function ManagerTabs({ session }: Pick<ShellProps, "session">) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-target items-center justify-center rounded-sm px-1 text-sm font-bold",
+                  "flex min-h-target items-center justify-center rounded-sm px-1 text-center text-sm font-bold",
                   active ? "bg-secondary text-secondary-foreground" : "text-foreground",
                 )}
               >
