@@ -24,6 +24,7 @@ import OverduePage from "@/app/(app)/manager/overdue/page";
 import PeopleNewPage from "@/app/(app)/manager/people/new/page";
 import ToolHistoryPage from "@/app/(app)/manager/tools/[id]/history/page";
 import ToolsPage from "@/app/(app)/manager/tools/page";
+import TopToolsPage from "@/app/(app)/manager/top-tools/page";
 import WhoHasWhatPage from "@/app/(app)/manager/who-has-what/page";
 import { AddCrewFields, addCrewErrorMessage } from "@/components/manager/add-crew-form";
 import { AddToolFields, addToolErrors, emptyFieldErrors } from "@/components/manager/add-tool-dialog";
@@ -103,6 +104,69 @@ describe("overdue (story 8)", () => {
     const html = await render(OverduePage);
     expect(html).toContain("Nothing is overdue");
     expect(html).toContain("Every checked-out tool is still inside its return date.");
+  });
+});
+
+describe("top tools this month", () => {
+  it("ranks the demo's 11 checkouts on Nov 30, including closed checkouts and retired tools", async () => {
+    // DEMO-ONLY-seed.sql offsets, fixed to the fake yard date. The shared
+    // fixture already has PT-04's complete history, including both returns.
+    const tables = demoTables();
+    const others = [
+      ["AG-02", "Angle grinder", 10],
+      ["CD-07", "Cordless drill", 7],
+      ["CS-11", "Circular saw", 3],
+      ["HD-05", "Hammer drill", 6],
+      ["ID-08", "Impact driver", 0],
+      ["IW-12", "Impact wrench", 8],
+      ["LL-03", "Laser level", 4],
+      ["OM-01", "Old multimeter", 25],
+    ] as const;
+    tables.v_tools_admin = tables.v_tools_admin.filter((row) => row.id === TOOL.PT04 || row.id === TOOL.HS02);
+    tables.v_tool_history = [...tables.v_tool_history];
+    others.forEach(([code, name, daysAgo], index) => {
+      const id = `0d000000-0000-4000-8000-0000000a000${index}`;
+      const at = `2026-11-${String(30 - daysAgo).padStart(2, "0")}T14:00:00Z`;
+      const status = code === "OM-01" ? "retired" : "available";
+      tables.v_tools_admin.push({ id, code, name, status, last_moved_at: at, times_out: 1 });
+      tables.v_tool_history.push({ tool_id: id, event: "checked_out", event_at: at });
+    });
+    manager(tables);
+    const html = await render(TopToolsPage);
+    expect(html).toContain("Nov 2026");
+    const rows = html.split("<li ").slice(1);
+    expect(rows).toHaveLength(9);
+    expect(rows[0]).toMatch(/PT-04.*Pipe threader.*3 checkouts.*width:100%/);
+    expect(rows[0]).toContain(`/manager/tools/${TOOL.PT04}/history`);
+    others.forEach(([code], index) => {
+      expect(rows[index + 1]).toContain(code);
+      expect(rows[index + 1]).toMatch(/1 checkout<.*width:33\.3/);
+    });
+    expect(html).not.toContain("HS-02");
+  });
+
+  it.each([
+    ["2026-11-01T05:59:59Z", "2026-11-01T06:00:00Z"],
+    ["2026-12-01T06:59:59Z", "2026-12-01T07:00:00Z"],
+  ])("counts only the November side of Denver midnight between %s and %s", async (before, after) => {
+    manager({
+      ...demoTables(),
+      v_tool_history: [before, after].map((event_at) => ({ tool_id: TOOL.PT04, event: "checked_out", event_at })),
+    });
+    expect(await render(TopToolsPage)).toContain("1 checkout<");
+  });
+
+  it("shows a friendly empty month even when a prior checkout was returned this month", async () => {
+    manager({
+      ...demoTables(),
+      v_tool_history: [
+        { tool_id: TOOL.PT04, event: "checked_out", event_at: "2026-10-31T14:00:00Z" },
+        { tool_id: TOOL.PT04, event: "checked_in", event_at: "2026-11-02T14:00:00Z" },
+      ],
+    });
+    const html = await render(TopToolsPage);
+    expect(html).toContain("No checkouts yet this month");
+    expect(html).not.toContain("Pipe threader");
   });
 });
 

@@ -46,6 +46,7 @@ import OverduePage from "@/app/(app)/manager/overdue/page";
 import PeopleNewPage from "@/app/(app)/manager/people/new/page";
 import ToolHistoryPage from "@/app/(app)/manager/tools/[id]/history/page";
 import ToolsPage from "@/app/(app)/manager/tools/page";
+import TopToolsPage from "@/app/(app)/manager/top-tools/page";
 import WhoHasWhatPage from "@/app/(app)/manager/who-has-what/page";
 import * as queries from "@/lib/queries/manager";
 
@@ -60,6 +61,7 @@ const pages: { name: string; page: AnyPage; title: string }[] = [
   { name: "who-has-what", page: WhoHasWhatPage as AnyPage, title: "Who has what" },
   { name: "overdue", page: OverduePage as AnyPage, title: "Overdue" },
   { name: "tools", page: ToolsPage as AnyPage, title: "Tools" },
+  { name: "top-tools", page: TopToolsPage as AnyPage, title: "Top tools this month" },
   { name: "tools/[id]/history", page: ToolHistoryPage as AnyPage, title: "Tool history" },
   { name: "crew", page: CrewPage as AnyPage, title: "Crew" },
   { name: "people/new", page: PeopleNewPage as AnyPage, title: "Add a test crew member" },
