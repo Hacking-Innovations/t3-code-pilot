@@ -120,7 +120,15 @@ export function OverdueTable({ rows }: { rows: OpenCheckoutRow[] }) {
 }
 
 /** Phone Card list (P01 / P02). Each card opens the tool's history. */
-export function OpenCheckoutCards({ rows, today }: { rows: OpenCheckoutRow[]; today: string }) {
+export function OpenCheckoutCards({
+  rows,
+  today,
+  showOverdueLabel = false,
+}: {
+  rows: OpenCheckoutRow[];
+  today: string;
+  showOverdueLabel?: boolean;
+}) {
   return (
     <ul className={cardList}>
       {rows.map((row) => {
@@ -135,8 +143,10 @@ export function OpenCheckoutCards({ rows, today }: { rows: OpenCheckoutRow[]; to
             >
               <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <ToolTag code={row.toolCode} />
-                <span className="min-w-0 flex-1 text-lg font-bold">{row.toolName}</span>
-                <OpenStatusPill status={status} compact />
+                <span className={cn("min-w-0 flex-1 text-lg font-bold", late && showOverdueLabel && "basis-28")}>
+                  {row.toolName}
+                </span>
+                <OpenStatusPill status={status} compact={!(late && showOverdueLabel)} />
               </span>
               <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <PersonChip initials={row.personInitials} name={row.personName} />

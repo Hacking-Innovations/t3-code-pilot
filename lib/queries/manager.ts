@@ -81,7 +81,7 @@ export async function getYardToday(): Promise<string> {
   return data.slice(0, 10);
 }
 
-/** Story 7: every open checkout, soonest due first. */
+/** Story 7: most overdue first, preserving due date and tool code order for ties. */
 export async function getWhoHasWhat(): Promise<OpenCheckoutRow[]> {
   const supabase = await db();
   const { data, error } = await supabase
@@ -90,7 +90,8 @@ export async function getWhoHasWhat(): Promise<OpenCheckoutRow[]> {
     .order("due_on", { ascending: true })
     .order("tool_code", { ascending: true });
   if (error) throw new ManagerQueryError("who has what");
-  return (data ?? []).map(toOpenCheckout);
+  // The view reports zero for every on-time checkout, so the stable sort keeps their order.
+  return (data ?? []).map(toOpenCheckout).sort((a, b) => b.daysLate - a.daysLate);
 }
 
 /** Story 8: only rows past due (due_on < yard_today()), oldest due first. */
